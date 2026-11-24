@@ -44,6 +44,16 @@ const emptyDraft = {
   time: "",
   photos: [],
 };
+function localDateValue(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function openPicker(event) {
+  try {
+    event.currentTarget.showPicker?.();
+  } catch {
+    // Some browsers open the native picker automatically on click.
+  }
+}
 function Avatar({ name, small = false }) {
   const person = people[name];
   return (
@@ -300,6 +310,8 @@ function App() {
       );
     if (draft.type === "Event" && (!draft.date || !draft.time))
       return setFormError("Events need a date and time.");
+    if (draft.type === "Event" && draft.date < localDateValue(new Date()))
+      return setFormError("Choose an event date that is today or later.");
     const id = crypto.randomUUID();
     setPosts((prev) => [
       {
@@ -794,7 +806,9 @@ function App() {
                           id="event-date"
                           type="date"
                           required
+                          min={localDateValue(new Date())}
                           value={draft.date}
+                          onClick={openPicker}
                           onChange={(e) =>
                             setDraft({ ...draft, date: e.target.value })
                           }
@@ -809,6 +823,7 @@ function App() {
                           type="time"
                           required
                           value={draft.time}
+                          onClick={openPicker}
                           onChange={(e) =>
                             setDraft({ ...draft, time: e.target.value })
                           }
