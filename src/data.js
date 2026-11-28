@@ -2,26 +2,31 @@ const hour = 3600000;
 const now = Date.now();
 export const people = {
   "Martha Green": {
+    password: "password123",
     initials: "MG",
     color: "peach",
     bio: "Growing vegetables, sharing flowers, and learning something new every season.",
   },
   "Community Gardening Club": {
+    password: "elmtree",
     initials: "CG",
     color: "green",
     bio: "A little dirt, a lot of community. Bringing neighbors together, one garden at a time.",
   },
   "Oliver Chen": {
+    password: "tomatotomato",
     initials: "OC",
     color: "blue",
     bio: "Backyard grower. Compost enthusiast. Always happy to lend a hand.",
   },
   "Sofia Rivera": {
+    password: "123456790",
     initials: "SR",
     color: "pink",
     bio: "Finding joy in slow mornings and things that grow.",
   },
   "James Wilson": {
+    password: "aaaaaaaa",
     initials: "JW",
     color: "gold",
     bio: "Learning to grow good food and a greener neighborhood.",

@@ -82,14 +82,21 @@ function App() {
   const accountTrigger = useRef(null);
   const [route, setRoute] = useState(() => location.hash.slice(1) || "/");
   const [user, setUser] = useState(null);
-  const [accounts, setAccounts] = useState([]);
+  const [accounts, setAccounts] = useState(() =>
+    Object.entries(people).map(([name, person]) => ({
+      name,
+      password: person.password,
+    })),
+  );
   const [auth, setAuth] = useState(null);
   const [authError, setAuthError] = useState("");
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All posts");
   const [sort, setSort] = useState("Newest");
-  const [saved, setSaved] = useState([]);
-  const [liked, setLiked] = useState([]);
+  const [savedByUser, setSavedByUser] = useState(() => new Map());
+  const [likedByUser, setLikedByUser] = useState(() => new Map());
+  const saved = user ? savedByUser.get(user) || [] : [];
+  const liked = user ? likedByUser.get(user) || [] : [];
   const [voted, setVoted] = useState([]);
   const [draft, setDraft] = useState(emptyDraft);
   const [formError, setFormError] = useState("");
@@ -181,18 +188,35 @@ function App() {
     requireUser(() => navigate("/new"));
   }
   function toggleSave(id) {
-    requireUser(() =>
-      setSaved((prev) =>
-        prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id],
-      ),
-    );
+    requireUser(() => {
+      setSavedByUser((prev) => {
+        const next = new Map(prev);
+        const current = prev.get(user) || [];
+        next.set(
+          user,
+          current.includes(id)
+            ? current.filter((v) => v !== id)
+            : [...current, id],
+        );
+        return next;
+      });
+    });
   }
+
   function toggleLike(id) {
     requireUser(() => {
       const exists = liked.includes(id);
-      setLiked((prev) =>
-        exists ? prev.filter((v) => v !== id) : [...prev, id],
-      );
+
+      setLikedByUser((prev) => {
+        const next = new Map(prev);
+        const current = prev.get(user) || [];
+        next.set(
+          user,
+          exists ? current.filter((v) => v !== id) : [...current, id],
+        );
+        return next;
+      });
+
       setPosts((prev) =>
         prev.map((p) =>
           p.id === id ? { ...p, likes: p.likes + (exists ? -1 : 1) } : p,
@@ -253,28 +277,31 @@ function App() {
     const fields = new FormData(e.currentTarget);
     const name = fields.get("username").trim();
     const password = fields.get("password");
-    if (!name || !password.trim())
+
+    if (!name || !password)
       return setAuthError("Please enter a username and password.");
+
     const existing = accounts.find(
       (a) => a.name.toLowerCase() === name.toLowerCase(),
     );
+
     if (auth === "signup") {
       if (password !== fields.get("confirm"))
         return setAuthError("Your passwords don’t match. Please try again.");
-      if (existing || people[name])
+      if (existing)
         return setAuthError("That username is taken. Please choose another.");
+
       setAccounts((prev) => [...prev, { name, password }]);
-    } else if (existing && existing.password !== password) {
-      return setAuthError(
-        "That password doesn’t match this session’s account.",
-      );
-    } else if (!existing) {
-      setAccounts((prev) => [...prev, { name, password }]);
+    } else if (!existing || existing.password !== password) {
+      return setAuthError("That username or password is incorrect.");
     }
-    setUser(existing?.name || name);
+
+    const accountName = existing?.name || name;
+    setUser(accountName);
     setAuth(null);
+    setAuthError("");
     setToast(
-      `Welcome${auth === "signup" ? " to the garden" : " back"}, ${existing?.name || name}!`,
+      `Welcome${auth === "signup" ? " to the garden" : " back"}, ${accountName}!`,
     );
   }
   async function addPhotos(e) {
