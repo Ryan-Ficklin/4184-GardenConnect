@@ -82,3 +82,36 @@
 .main-area > .feed-layout:first-child{margin-top:0}
 .post-card{cursor:pointer}
 .post-card button{cursor:pointer}
+/* Comment sorting dropdown */
+.comment-sort select {
+  max-width: none;
+  font-size: 12px;
+  padding: 6px 4px;
+}
+
+/* Deleted comment placeholder */
+.comment-content > p.deleted-comment {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Delete comment button */
+.comment-actions .delete-comment {
+  color: #a35e4f;
+}
+
+.comment-actions .delete-comment:hover {
+  color: #b53535;
+  text-decoration: underline;
+}
+
+/* Allow comment actions to wrap on smaller screens */
+.comment-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .comment-sort select {
+    font-size: 11px;
+  }
+}

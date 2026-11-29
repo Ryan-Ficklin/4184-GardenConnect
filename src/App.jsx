@@ -74,6 +74,21 @@ function Tag({ type }) {
     </span>
   );
 }
+function sortComments(comments, sort) {
+  return [...comments].sort((a, b) => {
+    switch (sort) {
+      case "Newest":
+        return b.created - a.created;
+
+      case "Oldest":
+        return a.created - b.created;
+
+      case "Highest upvotes":
+      default:
+        return b.likes - a.likes || b.created - a.created;
+    }
+  });
+}
 function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,6 +108,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All posts");
   const [sort, setSort] = useState("Newest");
+  const [commentSort, setCommentSort] = useState("Highest upvotes");
   const [savedByUser, setSavedByUser] = useState(() => new Map());
   const [likedByUser, setLikedByUser] = useState(() => new Map());
   const saved = user ? savedByUser.get(user) || [] : [];
@@ -271,6 +287,43 @@ function App() {
     setToast(
       parent ? "Your reply has been added." : "Your comment has been added.",
     );
+  }
+  function deleteComment(postId, commentId) {
+    if (!user) return;
+
+    const post = posts.find((p) => p.id === postId);
+    const comment = post?.comments.find((c) => c.id === commentId);
+
+    // Only the original author can delete their comment.
+    if (!comment || comment.author !== user || comment.deleted) {
+      return;
+    }
+
+    // Prevent accidental deletion.
+    if (!window.confirm("Are you sure you want to delete this comment?")) {
+      return;
+    }
+
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              comments: p.comments.map((c) =>
+                c.id === commentId && c.author === user && !c.deleted
+                  ? {
+                      ...c,
+                      body: "<deleted by user>",
+                      deleted: true,
+                    }
+                  : c,
+              ),
+            }
+          : p,
+      ),
+    );
+
+    setToast("Your comment has been deleted.");
   }
   function submitAuth(e) {
     e.preventDefault();
@@ -1034,10 +1087,19 @@ function App() {
                 <section className="comments-section">
                   <div className="comments-heading">
                     <h2>The conversation</h2>
-                    <span>
+
+                    <label className="sort-select comment-sort">
                       <ArrowDownUp size={14} />
-                      Highest upvotes first
-                    </span>
+                      <select
+                        aria-label="Sort comments"
+                        value={commentSort}
+                        onChange={(e) => setCommentSort(e.target.value)}
+                      >
+                        <option value="Highest upvotes">Highest upvotes</option>
+                        <option value="Newest">Newest first</option>
+                        <option value="Oldest">Oldest first</option>
+                      </select>
+                    </label>
                   </div>
                   {user ? (
                     <CommentComposer
@@ -1061,24 +1123,27 @@ function App() {
                     </div>
                   )}
                   <div className="comment-list">
-                    {selected.comments
-                      .filter((c) => !c.parent)
-                      .sort((a, b) => b.likes - a.likes)
-                      .map((comment) => (
-                        <Comment
-                          key={comment.id}
-                          comment={comment}
-                          comments={selected.comments}
-                          user={user}
-                          authorLink={authorLink}
-                          voted={voted}
-                          onVote={(id) => voteComment(selected.id, id)}
-                          onReply={(body, parent) =>
-                            addComment(selected.id, body, parent)
-                          }
-                          onLogin={() => setAuth("login")}
-                        />
-                      ))}
+                    {sortComments(
+                      selected.comments.filter((c) => !c.parent),
+                      commentSort,
+                    ).map((comment) => (
+                      <Comment
+                        key={comment.id}
+                        comment={comment}
+                        comments={selected.comments}
+                        user={user}
+                        authorLink={authorLink}
+                        voted={voted}
+                        sort={commentSort}
+                        onVote={(id) => voteComment(selected.id, id)}
+                        onReply={(body, parent) =>
+                          addComment(selected.id, body, parent)
+                        }
+                        onDelete={(id) => deleteComment(selected.id, id)}
+                        onLogin={() => setAuth("login")}
+                      />
+                    ))}
+
                     {selected.comments.length === 0 && (
                       <p className="no-comments">Be the first to say hello.</p>
                     )}
@@ -1273,17 +1338,30 @@ function CommentComposer({ onSubmit, user, reply = false, onCancel }) {
     </form>
   );
 }
+
 function Comment({
   comment,
   comments,
   user,
   authorLink,
   voted,
+  sort,
   onVote,
   onReply,
+  onDelete,
   onLogin,
 }) {
   const [replying, setReplying] = useState(false);
+
+  const isDeleted = Boolean(comment.deleted);
+
+  const canDelete = user && user === comment.author && !isDeleted;
+
+  const replies = sortComments(
+    comments.filter((c) => c.parent === comment.id),
+    sort,
+  );
+
   return (
     <article className="comment">
       <div className="comment-top">
@@ -1291,8 +1369,12 @@ function Comment({
         {authorLink(comment.author)}
         <span>{relativeTime(comment.created)}</span>
       </div>
+
       <div className="comment-content">
-        <p>{comment.body}</p>
+        <p className={isDeleted ? "deleted-comment" : ""}>
+          {isDeleted ? "<deleted by user>" : comment.body}
+        </p>
+
         <div className="comment-actions">
           <button
             aria-label={`Upvote comment by ${comment.author}`}
@@ -1303,12 +1385,27 @@ function Comment({
             <ArrowUp size={16} />
             {comment.likes}
           </button>
+
           <button onClick={() => (user ? setReplying(!replying) : onLogin())}>
             <MessageCircle size={14} />
             Reply
           </button>
+
+          {canDelete && (
+            <button
+              type="button"
+              className="delete-comment"
+              aria-label="Delete your comment"
+              onClick={() => {
+                onDelete(comment.id);
+              }}
+            >
+              Delete
+            </button>
+          )}
         </div>
-        {replying && (
+
+        {replying && user && (
           <CommentComposer
             user={user}
             reply
@@ -1316,28 +1413,29 @@ function Comment({
             onSubmit={(body) => onReply(body, comment.id)}
           />
         )}
+
         <div className="replies">
-          {comments
-            .filter((c) => c.parent === comment.id)
-            .sort((a, b) => b.likes - a.likes)
-            .map((c) => (
-              <Comment
-                key={c.id}
-                comment={c}
-                comments={comments}
-                user={user}
-                authorLink={authorLink}
-                voted={voted}
-                onVote={onVote}
-                onReply={onReply}
-                onLogin={onLogin}
-              />
-            ))}
+          {replies.map((c) => (
+            <Comment
+              key={c.id}
+              comment={c}
+              comments={comments}
+              user={user}
+              authorLink={authorLink}
+              voted={voted}
+              sort={sort}
+              onVote={onVote}
+              onReply={onReply}
+              onDelete={onDelete}
+              onLogin={onLogin}
+            />
+          ))}
         </div>
       </div>
     </article>
   );
 }
+
 function PhotoDialog({ photo, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
