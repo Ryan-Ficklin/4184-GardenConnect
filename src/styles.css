@@ -115,3 +115,57 @@
     font-size: 11px;
   }
 }
+/* Larger default text for readability */
+:root {
+  font-size: 16px;
+}
+
+/* Post and comment body text */
+.post-copy > p {
+  font-size: 15px;
+}
+
+.detail-body {
+  font-size: 16px;
+}
+
+.comment-content > p {
+  font-size: 15px;
+}
+
+/* Usernames and timestamps */
+.author-link {
+  font-size: 14px;
+}
+
+.post-age,
+.comment-top > span:last-child {
+  font-size: 12px;
+}
+
+/* Like, reply, delete, and save buttons */
+.post-actions button,
+.post-actions > span,
+.comment-actions button {
+  font-size: 13px;
+}
+
+/* Text inputs and sorting dropdowns */
+.search-box input,
+.comment-composer textarea,
+.editor-card > input,
+.editor-card > textarea,
+.sort-select select {
+  font-size: 14px;
+}
+
+/* Supporting text and controls */
+.section-heading p,
+.filter,
+.tag,
+.field-label,
+.button,
+.button.compact,
+.comment-signin p {
+  font-size: 13px;
+}
